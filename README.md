@@ -128,3 +128,24 @@ fvm dart run flutter_launcher_icons
 
 In `neoauth-backend`, run `npm run console -- bootstrap`, sign in once in the app,
 then run `npm run console -- grant <your phone or email> owner`.
+
+## Google and Apple sign-in
+
+The sign-in screen (and the "Confirm it's you" sheet) offers Google when it is
+configured for the build, and Sign in with Apple on iOS. The app runs the
+native sheet and hands the token to NeoAuth (`signInWithGoogle` /
+`signInWithApple`).
+
+- Google: `GOOGLE_SERVER_CLIENT_ID` in `.env.<flavor>` (a Google OAuth
+  "Web application" client, listed under `neoauth-console` in the backend's
+  Google config); an Android OAuth client per flavor package name and signing
+  SHA-1 in the same Google Cloud project; on iOS, the iOS client in
+  `ios/Flutter/GoogleSignIn-<flavor>.xcconfig`. Missing pieces hide the button.
+- Apple: the Sign in with Apple capability on both App IDs, and both bundle IDs
+  in the backend's `APPLE_CLIENT_IDS`.
+
+Google and Apple sign-ins land on an existing NeoAuth account only when it
+already has the same verified email (phone numbers can't match: Google and
+Apple don't provide one). An admin created by phone who signs in with Google
+gets a separate account and sees "No access" until an owner grants that
+account a role (Admins, or `npm run console -- grant <google email> <role>`).

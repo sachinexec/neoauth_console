@@ -1,0 +1,10 @@
+// Google Sign-In for the prod flavor (in.neodiverse.neoauthconsole), included by
+// Debug-prod, Profile-prod and Release-prod.xcconfig.
+//
+// The iOS OAuth client's ID without ".apps.googleusercontent.com", e.g.
+// 123456789012-abcdefghijklmnopqrstuvwxyz012345. Create it in Google Cloud
+// (OAuth client, type iOS, bundle ID in.neodiverse.neoauthconsole) in the same project as
+// GOOGLE_SERVER_CLIENT_ID in .env.prod. Info.plist builds GIDClientID and the
+// reversed-client-ID URL scheme from it. Public, not a secret. Empty: the
+// Google button is hidden on iOS.
+GOOGLE_IOS_CLIENT_ID_PREFIX =

@@ -86,4 +86,21 @@ void main() {
       });
     });
   });
+
+  group('GOOGLE_SERVER_CLIENT_ID', () {
+    test('absent, blank or a placeholder: no Google', () {
+      for (final v in [null, '', '  ', 'your-client-id', '123456789012-xxxxxxxxxxxxxxxx.apps.googleusercontent.com']) {
+        final c = AppConfig.fromEnvironment(isAndroid: false, env: {...base, 'GOOGLE_SERVER_CLIENT_ID': ?v});
+        expect(c.googleServerClientIdOrNull, isNull, reason: '$v');
+      }
+    });
+
+    test('a real-looking client ID is used, trimmed', () {
+      final c = AppConfig.fromEnvironment(
+        isAndroid: true,
+        env: {...base, 'GOOGLE_SERVER_CLIENT_ID': ' 123456789012-abc123def.apps.googleusercontent.com '},
+      );
+      expect(c.googleServerClientIdOrNull, '123456789012-abc123def.apps.googleusercontent.com');
+    });
+  });
 }
