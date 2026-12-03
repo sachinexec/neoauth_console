@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/auth/auth_providers.dart';
+import 'social_sign_in.dart';
 
 enum OtpChannel { phone, email }
 
@@ -42,6 +43,7 @@ String? validateOtp(String? input) {
 /// A friendly message for a failed sign-in step.
 String friendlySignInError(Object error, {bool verifying = false}) {
   if (error is NeoAuthCancelled) return 'Sign-in was cancelled.';
+  if (error is SocialSignInException) return error.message;
   if (error is NeoAuthException) {
     if (error.isRateLimited) {
       final wait = error.retryAfter;
@@ -69,7 +71,7 @@ String friendlySignInError(Object error, {bool verifying = false}) {
   return 'Sign-in failed. Please try again.';
 }
 
-/// Phone OTP, email OTP and passkey sign-in, used both on the sign-in screen
+/// Phone OTP, email OTP, Google, Apple and passkey sign-in, used both on the sign-in screen
 /// and in the step-up (re-authenticate) sheet.
 class SignInForm extends ConsumerStatefulWidget {
   const SignInForm({super.key, required this.onSignedIn, this.initialPhone, this.initialEmail, this.submitLabel});
@@ -175,6 +177,11 @@ class _SignInFormState extends ConsumerState<SignInForm> {
 
   Future<void> _passkey() => _guard(() async {
     final user = await _auth.signInWithPasskey();
+    if (mounted) widget.onSignedIn(user);
+  });
+
+  Future<void> _social({required bool apple}) => _guard(() async {
+    final user = await signInWithProvider(_auth, ref.read(socialSignInProvider), apple: apple);
     if (mounted) widget.onSignedIn(user);
   });
 
@@ -295,6 +302,26 @@ class _SignInFormState extends ConsumerState<SignInForm> {
             ],
           ),
           const SizedBox(height: 24),
+          if (ref.watch(googleAvailableProvider).value ?? false) ...[
+            OutlinedButton.icon(
+              key: const Key('signin.google'),
+              onPressed: _busy ? null : () => _social(apple: false),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              icon: const Text('G', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+              label: const Text('Continue with Google'),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (ref.watch(socialSignInProvider).appleAvailable) ...[
+            OutlinedButton.icon(
+              key: const Key('signin.apple'),
+              onPressed: _busy ? null : () => _social(apple: true),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              icon: const Icon(Icons.apple),
+              label: const Text('Continue with Apple'),
+            ),
+            const SizedBox(height: 12),
+          ],
           OutlinedButton.icon(
             key: const Key('signin.passkey'),
             onPressed: _busy ? null : _passkey,

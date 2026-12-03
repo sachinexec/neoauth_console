@@ -20,6 +20,7 @@ class AppConfig {
     this.billingUrl = '',
     this.billingResource = '',
     this.extraInstances = const [],
+    this.googleServerClientId = '',
   });
 
   /// The auth server, without a trailing slash.
@@ -70,6 +71,25 @@ class AppConfig {
 
   bool get hasExtraInstances => extraInstances.isNotEmpty;
 
+  /// The Google OAuth "Web application" client whose ID the Google ID token
+  /// is issued for (its `aud`), so NeoAuth can verify it: the backend lists
+  /// it under the `neoauth-console` app (`GOOGLE_CONFIG_FILE`). Empty or a
+  /// placeholder: no Google button. Public, like every value here.
+  final String googleServerClientId;
+
+  /// [googleServerClientId] when it looks like a real client ID.
+  String? get googleServerClientIdOrNull => validGoogleClientId(googleServerClientId);
+
+  /// [id] trimmed, or null unless it has the shape
+  /// `<number>-<key>.apps.googleusercontent.com` (so blanks and placeholders
+  /// never reach the native SDK).
+  static String? validGoogleClientId(String? id) {
+    final v = id?.trim() ?? '';
+    return RegExp(r'^\d+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$').hasMatch(v) && !v.toUpperCase().contains('XXXX')
+        ? v
+        : null;
+  }
+
   /// The instance with [id], or the primary one when [id] is null or no
   /// longer configured.
   ConsoleInstance instanceById(String? id) => instances.firstWhere((i) => i.id == id, orElse: () => primaryInstance);
@@ -79,6 +99,7 @@ class AppConfig {
   static const _billingUrlDefine = String.fromEnvironment('BILLING_URL');
   static const _billingResourceDefine = String.fromEnvironment('BILLING_RESOURCE');
   static const _instancesDefine = String.fromEnvironment('NEOAUTH_INSTANCES');
+  static const _googleServerClientIdDefine = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
 
   /// Builds the config from dart-defines, then the loaded env file.
   ///
@@ -105,6 +126,7 @@ class AppConfig {
         pick(_instancesDefine, 'NEOAUTH_INSTANCES'),
         primaryIssuer: configuredIssuer.isEmpty ? issuer : configuredIssuer,
       ).map((i) => i.copyWith(issuer: _forEmulator(i.issuer, android))).toList(),
+      googleServerClientId: pick(_googleServerClientIdDefine, 'GOOGLE_SERVER_CLIENT_ID').trim(),
     );
   }
 

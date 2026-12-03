@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Sign in with Apple. Enable the capability on both App IDs
+	     (in.neodiverse.neoauthconsole and in.neodiverse.neoauthconsole.dev) in
+	     the Apple Developer portal, and list both bundle IDs in the auth
+	     service's APPLE_CLIENT_IDS. -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
+</dict>
+</plist>
