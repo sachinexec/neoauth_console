@@ -28,24 +28,26 @@ Map<String, Object?> appJson({
   'require_account_binding': true,
   'allow_restore_transfer': false,
   'neoauth_webhook_configured': false,
-  'apple': apple
-      ? {
-          'configured': true,
-          'bundle_id': 'com.example.$slug',
-          'issuer_id': 'issuer-issuer-1',
-          'key_id': 'ABC123DEFG',
-          'app_apple_id': 123456789,
-          'allow_sandbox': appleSandbox,
-        }
-      : {'configured': false},
-  'google': google
-      ? {
-          'configured': true,
-          'package_name': 'com.example.$slug',
-          'service_account_email': 'play@proj.iam.gserviceaccount.com',
-          'allow_sandbox': false,
-        }
-      : {'configured': false},
+  'apple':
+      apple
+          ? {
+            'configured': true,
+            'bundle_id': 'com.example.$slug',
+            'issuer_id': 'issuer-issuer-1',
+            'key_id': 'ABC123DEFG',
+            'app_apple_id': 123456789,
+            'allow_sandbox': appleSandbox,
+          }
+          : {'configured': false},
+  'google':
+      google
+          ? {
+            'configured': true,
+            'package_name': 'com.example.$slug',
+            'service_account_email': 'play@proj.iam.gserviceaccount.com',
+            'allow_sandbox': false,
+          }
+          : {'configured': false},
   'created_at': '2026-01-01T00:00:00.000Z',
   'updated_at': '2026-01-01T00:00:00.000Z',
 };
@@ -62,6 +64,37 @@ Map<String, Object?> productJson({String slug = 'pro_monthly', List<String> enti
   'period_days': 30,
   'metadata': <String, Object?>{},
   'entitlements': entitlements,
+};
+
+/// An offering as `GET .../offerings` returns it (`OfferingView` plus `is_current`).
+Map<String, Object?> offeringJson({
+  String key = 'default',
+  String name = 'Launch',
+  bool active = true,
+  bool current = false,
+  List<({String identifier, String product})> packages = const [(identifier: 'monthly', product: 'pro_monthly')],
+}) => {
+  'key': key,
+  'name': name,
+  'active': active,
+  'is_current': current,
+  'paywall': <String, Object?>{},
+  'packages': [
+    for (var i = 0; i < packages.length; i++)
+      {
+        'identifier': packages[i].identifier,
+        'sort_order': i,
+        'metadata': <String, Object?>{},
+        'product': {
+          'slug': packages[i].product,
+          'name': 'Pro monthly',
+          'kind': 'subscription',
+          'apple_product_id': 'com.example.pro.monthly',
+          'google_product_id': null,
+          'metadata': <String, Object?>{},
+        },
+      },
+  ],
 };
 
 Map<String, Object?> subscriptionJson({String state = 'active'}) => {
@@ -136,6 +169,7 @@ class FakeBilling {
     {'id': 'e-1', 'key': 'pro', 'name': 'Pro'},
     {'id': 'e-2', 'key': 'ads_free', 'name': 'Ads free'},
   ];
+  List<Map<String, Object?>> offerings = [];
   Map<String, Object?> customer = {
     'sub': 'user-1',
     'entitlements': [
@@ -198,6 +232,39 @@ class FakeBilling {
       case 'PATCH /apps/notes/products/pro_monthly':
       case 'PUT /apps/notes/products/pro_monthly/entitlements':
         return FakeReply(200, products.first);
+      case 'GET /apps/notes/offerings':
+        return FakeReply(200, {'offerings': offerings});
+      case 'POST /apps/notes/offerings':
+        final body = (o.data as Map).cast<String, Object?>();
+        final created = offeringJson(
+          key: body['key']! as String,
+          name: body['name']! as String,
+          packages: [
+            for (final p in body['packages']! as List)
+              (identifier: (p as Map)['identifier']! as String, product: p['product']! as String),
+          ],
+        );
+        offerings = [...offerings, created];
+        return FakeReply(201, created);
+      case 'PUT /apps/notes/offerings/default':
+        final body = (o.data as Map).cast<String, Object?>();
+        final replaced = offeringJson(
+          name: body['name']! as String,
+          active: body['active']! as bool,
+          current: offerings.firstOrNull?['is_current'] == true,
+          packages: [
+            for (final p in body['packages']! as List)
+              (identifier: (p as Map)['identifier']! as String, product: p['product']! as String),
+          ],
+        );
+        offerings = [replaced];
+        return FakeReply(200, replaced);
+      case 'PUT /apps/notes/current-offering':
+        final chosen = (o.data as Map)['offering'];
+        offerings = [
+          for (final x in offerings) {...x, 'is_current': x['key'] == chosen},
+        ];
+        return FakeReply(200, {'current': chosen});
       case 'GET /apps/notes/entitlements':
         return FakeReply(200, {'entitlements': entitlements});
       case 'POST /apps/notes/entitlements':
@@ -267,11 +334,8 @@ List<Override> billingOverrides(FakeBilling server, {AppConfig? config, StepUpHa
   billingApiClientProvider.overrideWithValue(ApiClient(server.dio, onStepUp: onStepUp)),
 ];
 
-Widget host(List<Override> overrides, Widget child) => ProviderScope(
-  retry: (_, _) => null,
-  overrides: overrides,
-  child: MaterialApp(home: child),
-);
+Widget host(List<Override> overrides, Widget child) =>
+    ProviderScope(retry: (_, _) => null, overrides: overrides, child: MaterialApp(home: child));
 
 /// Like [host], with a router so screens can navigate; [child] is at `/start`.
 Widget hostRouter(List<Override> overrides, Widget child) => ProviderScope(
@@ -281,14 +345,8 @@ Widget hostRouter(List<Override> overrides, Widget child) => ProviderScope(
     routerConfig: GoRouter(
       initialLocation: '/start',
       routes: [
-        GoRoute(
-          path: '/start',
-          builder: (_, _) => Scaffold(body: child),
-        ),
-        GoRoute(
-          path: '/billing/:slug',
-          builder: (_, s) => Scaffold(body: Text('detail ${s.pathParameters['slug']}')),
-        ),
+        GoRoute(path: '/start', builder: (_, _) => Scaffold(body: child)),
+        GoRoute(path: '/billing/:slug', builder: (_, s) => Scaffold(body: Text('detail ${s.pathParameters['slug']}'))),
       ],
     ),
   ),

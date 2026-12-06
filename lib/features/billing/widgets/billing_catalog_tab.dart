@@ -5,6 +5,8 @@ import '../../../shared/widgets/async_value_view.dart';
 import '../../../shared/widgets/common.dart';
 import '../billing_models.dart';
 import '../billing_repository.dart';
+import 'billing_offerings_section.dart';
+import 'billing_setup_checklist.dart';
 
 /// Entitlements, products and which products unlock which entitlements.
 /// Admins can change them; viewers read.
@@ -74,7 +76,10 @@ class BillingCatalogTab extends ConsumerWidget {
           ),
       success: 'Saved',
     );
-    if (saved != null) ref.invalidate(billingProductsProvider(slug));
+    if (saved != null) {
+      ref.invalidate(billingProductsProvider(slug));
+      ref.invalidate(billingOfferingsProvider(slug));
+    }
   }
 
   Future<void> _mapEntitlements(
@@ -93,7 +98,60 @@ class BillingCatalogTab extends ConsumerWidget {
       () => ref.read(billingRepositoryProvider).setProductEntitlements(slug, p.slug, keys),
       success: 'Entitlements updated',
     );
-    if (saved != null) ref.invalidate(billingProductsProvider(slug));
+    if (saved != null) {
+      ref.invalidate(billingProductsProvider(slug));
+      ref.invalidate(billingOfferingsProvider(slug));
+    }
+  }
+
+  /// The "Set up billing" card, once everything it needs has loaded and until
+  /// the app is ready to sell.
+  List<Widget> _checklist(BuildContext context, WidgetRef ref, bool canEdit) {
+    final entitlements = ref.watch(billingEntitlementsProvider(slug)).value;
+    final products = ref.watch(billingProductsProvider(slug)).value;
+    final offerings = ref.watch(billingOfferingsProvider(slug)).value;
+    final app = ref.watch(billingAppProvider(slug)).value;
+    if (entitlements == null || products == null || offerings == null || app == null) return const [];
+    final current = offerings.any((o) => o.isCurrent);
+    final single = offerings.length == 1 && offerings.first.active ? offerings.first : null;
+    final checklist = BillingSetupChecklist(
+      steps: [
+        BillingSetupStep(
+          title: 'Add an entitlement',
+          detail: 'What a purchase unlocks in the app, e.g. "premium".',
+          done: entitlements.isNotEmpty,
+          actionLabel: 'Add entitlement',
+          onAction: canEdit ? () => _addEntitlement(context, ref) : null,
+        ),
+        BillingSetupStep(
+          title: 'Add your products',
+          detail: 'One per subscription or purchase you created in the stores.',
+          done: products.isNotEmpty,
+          actionLabel: 'Add product',
+          onAction: canEdit ? () => _addProduct(context, ref, entitlements) : null,
+        ),
+        BillingSetupStep(
+          title: 'Create an offering',
+          detail: 'The list of packages your paywall sells.',
+          done: offerings.isNotEmpty,
+          actionLabel: 'Create offering',
+          onAction: canEdit ? () => createOfferingFlow(context, ref, slug) : null,
+        ),
+        BillingSetupStep(
+          title: 'Make an offering current',
+          detail: 'Apps only sell the current offering. Until one is current the paywall is empty.',
+          done: current,
+          actionLabel: single == null ? null : 'Make "${single.name}" current',
+          onAction: canEdit && single != null ? () => makeCurrentFlow(context, ref, slug, single, offerings) : null,
+        ),
+        BillingSetupStep(
+          title: 'Connect the stores',
+          detail: 'Add Apple or Google credentials in the Settings tab so purchases can be verified.',
+          done: app.apple.configured || app.google.configured,
+        ),
+      ],
+    );
+    return checklist.complete ? const [] : [checklist];
   }
 
   @override
@@ -106,11 +164,13 @@ class BillingCatalogTab extends ConsumerWidget {
       onRefresh: () async {
         ref.invalidate(billingEntitlementsProvider(slug));
         ref.invalidate(billingProductsProvider(slug));
+        ref.invalidate(billingOfferingsProvider(slug));
         await ref.read(billingProductsProvider(slug).future);
       },
       child: PageBody(
         children: [
           if (!canEdit) const ReadOnlyBanner(),
+          ..._checklist(context, ref, canEdit),
           SectionCard(
             title: 'Entitlements',
             subtitle: 'What a purchase unlocks in the app, e.g. "pro". Keys cannot be renamed or removed.',
@@ -212,6 +272,7 @@ class BillingCatalogTab extends ConsumerWidget {
               ),
             ),
           ),
+          BillingOfferingsSection(slug: slug),
         ],
       ),
     );

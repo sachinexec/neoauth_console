@@ -8,6 +8,7 @@ import 'package:neoauth_console/features/billing/screens/billing_app_create_scre
 import 'package:neoauth_console/features/billing/screens/billing_apps_screen.dart';
 import 'package:neoauth_console/features/billing/screens/billing_audit_screen.dart';
 import 'package:neoauth_console/features/billing/widgets/billing_catalog_tab.dart';
+import 'package:neoauth_console/features/billing/widgets/billing_offerings_section.dart';
 import 'package:neoauth_console/features/billing/widgets/billing_customers_tab.dart';
 import 'package:neoauth_console/features/billing/widgets/billing_developers_tab.dart';
 import 'package:neoauth_console/features/billing/widgets/billing_events_tab.dart';
@@ -103,12 +104,13 @@ void main() {
     });
 
     testWidgets('an account with no billing role is told so, and sees no apps', (tester) async {
-      final server = FakeBilling()
-        ..failures['GET /me'] = const FakeReply(403, {
-          'statusCode': 403,
-          'error': 'Forbidden',
-          'message': 'requires the viewer role',
-        });
+      final server =
+          FakeBilling()
+            ..failures['GET /me'] = const FakeReply(403, {
+              'statusCode': 403,
+              'error': 'Forbidden',
+              'message': 'requires the viewer role',
+            });
       await tester.pumpWidget(host(billingOverrides(server), const BillingAppsScreen()));
       await tester.pumpAndSettle();
       expect(find.text('No billing access'), findsOneWidget);
@@ -341,6 +343,91 @@ void main() {
       expect(body['period_days'], 365);
       expect(body['entitlements'], ['pro']);
       expect(body.containsKey('google_product_id'), isFalse);
+    });
+  });
+
+  group('offerings', () {
+    testWidgets('viewer sees them read-only', (tester) async {
+      final server = FakeBilling(role: 'viewer')..offerings = [offeringJson(current: true)];
+      await pump(tester, server, const BillingCatalogTab(slug: 'notes'));
+      expect(find.text('Launch'), findsOneWidget);
+      expect(find.text('Current'), findsOneWidget);
+      expect(find.text('New offering'), findsNothing);
+      expect(find.text('Make current'), findsNothing);
+    });
+
+    testWidgets('none yet: the catalog says apps sell nothing', (tester) async {
+      final server = FakeBilling(role: 'admin');
+      await pump(tester, server, const BillingCatalogTab(slug: 'notes'));
+      expect(find.textContaining('current offering'), findsWidgets);
+      expect(find.byKey(const Key('setup.next')), findsOneWidget);
+    });
+
+    testWidgets('admin creates an offering and makes it current in one go', (tester) async {
+      final server = FakeBilling(role: 'admin');
+      await pump(tester, server, const BillingCatalogTab(slug: 'notes'));
+      await tapText(tester, 'New offering');
+      await type(tester, const Key('offering.name'), 'Launch');
+      await type(tester, const Key('offering.key'), 'default');
+      await tapText(tester, 'Add all products');
+      await tapText(tester, 'Create');
+      expect(server.bodies['POST /apps/notes/offerings'], {
+        'key': 'default',
+        'name': 'Launch',
+        'active': true,
+        'packages': [
+          {'identifier': 'monthly', 'product': 'pro_monthly', 'sort_order': 0},
+        ],
+      });
+      expect(server.bodies['PUT /apps/notes/current-offering'], {'offering': 'default'});
+      expect(find.text('Current'), findsOneWidget);
+    });
+
+    testWidgets('a package needs a name', (tester) async {
+      final server = FakeBilling(role: 'admin');
+      await pump(tester, server, const BillingCatalogTab(slug: 'notes'));
+      await tapText(tester, 'New offering');
+      await type(tester, const Key('offering.name'), 'Launch');
+      await type(tester, const Key('offering.key'), 'default');
+      final ids = find.byWidgetPredicate((w) => w.key.toString().contains('package.id.'));
+      await tester.enterText(ids.first, '');
+      await tester.pump();
+      await tapText(tester, 'Create');
+      expect(server.calls.where((c) => c.startsWith('POST')), isEmpty);
+      expect(find.textContaining('Package names use'), findsOneWidget);
+    });
+
+    testWidgets('make current on another offering asks first', (tester) async {
+      final server = FakeBilling(role: 'admin')
+        ..offerings = [offeringJson(current: true), offeringJson(key: 'spring', name: 'Spring')];
+      await pump(tester, server, const BillingCatalogTab(slug: 'notes'));
+      await tester.ensureVisible(find.byKey(const Key('offering.makeCurrent.spring')));
+      await tester.tap(find.byKey(const Key('offering.makeCurrent.spring')));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Cancel');
+      expect(server.calls.where((c) => c.startsWith('PUT')), isEmpty);
+      await tester.tap(find.byKey(const Key('offering.makeCurrent.spring')));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Switch');
+      expect(server.bodies['PUT /apps/notes/current-offering'], {'offering': 'spring'});
+    });
+
+    testWidgets('make current with none set needs no confirmation', (tester) async {
+      final server = FakeBilling(role: 'admin')..offerings = [offeringJson()];
+      await pump(tester, server, const BillingCatalogTab(slug: 'notes'));
+      await tester.ensureVisible(find.byKey(const Key('offering.makeCurrent.default')));
+      await tester.tap(find.byKey(const Key('offering.makeCurrent.default')));
+      await tester.pumpAndSettle();
+      expect(server.bodies['PUT /apps/notes/current-offering'], {'offering': 'default'});
+    });
+
+    test('suggestPackageIdentifier names by period and avoids clashes', () {
+      final monthly = BillingProduct.fromJson(productJson());
+      expect(suggestPackageIdentifier(monthly, {}), 'monthly');
+      expect(suggestPackageIdentifier(monthly, {'monthly'}), 'monthly_2');
+      expect(suggestPackageIdentifier(monthly, {'monthly', 'monthly_2'}), 'monthly_3');
+      final yearly = BillingProduct.fromJson({...productJson(), 'period_days': 365});
+      expect(suggestPackageIdentifier(yearly, {}), 'yearly');
     });
   });
 

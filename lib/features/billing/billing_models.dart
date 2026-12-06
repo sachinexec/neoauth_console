@@ -172,6 +172,73 @@ class BillingProduct {
 }
 
 /// An entitlement as the app sees it (`active`, with source and state).
+/// A product as an offering package shows it (`offerings[].packages[].product`).
+class BillingOfferingProduct {
+  const BillingOfferingProduct({
+    required this.slug,
+    required this.name,
+    required this.kind,
+    this.appleProductId,
+    this.googleProductId,
+  });
+
+  final String slug;
+  final String name;
+  final ProductKind kind;
+  final String? appleProductId;
+  final String? googleProductId;
+
+  factory BillingOfferingProduct.fromJson(Json j) => BillingOfferingProduct(
+    slug: reqString(j, 'slug'),
+    name: reqString(j, 'name'),
+    kind: ProductKind.parse(optString(j, 'kind')),
+    appleProductId: optString(j, 'apple_product_id'),
+    googleProductId: optString(j, 'google_product_id'),
+  );
+}
+
+/// One thing an offering sells: a product under a name the app asks for
+/// (`monthly`, `yearly`, ...).
+class BillingOfferingPackage {
+  const BillingOfferingPackage({required this.identifier, required this.sortOrder, required this.product});
+
+  final String identifier;
+  final int sortOrder;
+  final BillingOfferingProduct product;
+
+  factory BillingOfferingPackage.fromJson(Json j) => BillingOfferingPackage(
+    identifier: reqString(j, 'identifier'),
+    sortOrder: optInt(j, 'sort_order') ?? 0,
+    product: BillingOfferingProduct.fromJson(optMap(j, 'product')),
+  );
+}
+
+/// A named list of packages. The app's *current* offering is what its paywall
+/// sells; with none current, apps are offered nothing.
+class BillingOffering {
+  const BillingOffering({
+    required this.key,
+    required this.name,
+    required this.active,
+    required this.isCurrent,
+    required this.packages,
+  });
+
+  final String key;
+  final String name;
+  final bool active;
+  final bool isCurrent;
+  final List<BillingOfferingPackage> packages;
+
+  factory BillingOffering.fromJson(Json j) => BillingOffering(
+    key: reqString(j, 'key'),
+    name: reqString(j, 'name'),
+    active: optBool(j, 'active', fallback: true),
+    isCurrent: optBool(j, 'is_current'),
+    packages: objList(j, 'packages', BillingOfferingPackage.fromJson),
+  );
+}
+
 class ActiveEntitlement {
   const ActiveEntitlement({required this.key, this.expiresAt, this.product, this.source, this.state, this.willRenew});
 

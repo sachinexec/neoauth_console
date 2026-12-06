@@ -173,6 +173,38 @@ void main() {
       expect(server.calls, containsAll(['DELETE /apps/notes/apple', 'DELETE /apps/notes/google']));
     });
 
+    test('offerings: parse, create, replace, make current', () async {
+      server.offerings = [offeringJson(current: true)];
+      final list = await repo.offerings('notes');
+      expect(list.single.isCurrent, isTrue);
+      expect(list.single.packages.single.identifier, 'monthly');
+      expect(list.single.packages.single.product.slug, 'pro_monthly');
+      await repo.createOffering(
+        'notes',
+        key: 'spring',
+        name: 'Spring',
+        packages: [(identifier: 'yearly', product: 'pro_yearly')],
+      );
+      expect(server.bodies['POST /apps/notes/offerings'], {
+        'key': 'spring',
+        'name': 'Spring',
+        'active': true,
+        'packages': [
+          {'identifier': 'yearly', 'product': 'pro_yearly', 'sort_order': 0},
+        ],
+      });
+      await repo.replaceOffering(
+        'notes',
+        'default',
+        name: 'L2',
+        packages: [(identifier: 'monthly', product: 'pro_monthly')],
+        active: false,
+      );
+      expect((server.bodies['PUT /apps/notes/offerings/default']! as Map)['active'], false);
+      await repo.setCurrentOffering('notes', null);
+      expect(server.bodies['PUT /apps/notes/current-offering'], {'offering': null});
+    });
+
     test('products and the product-to-entitlement mapping', () async {
       await repo.createProduct(
         'notes',

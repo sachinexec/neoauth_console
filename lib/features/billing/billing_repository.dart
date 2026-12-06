@@ -193,6 +193,51 @@ class BillingRepository {
         await _api.post('/apps/${_enc(slug)}/entitlements', body: {'key': key, 'name': name}),
       );
 
+  // ── Offerings ─────────────────────────────────────────────────────────────
+
+  Future<List<BillingOffering>> offerings(String slug) async =>
+      objList(await _api.get('/apps/${_enc(slug)}/offerings'), 'offerings', BillingOffering.fromJson);
+
+  /// Packages are `(identifier, product slug)` in the order they are shown.
+  Future<BillingOffering> createOffering(
+    String slug, {
+    required String key,
+    required String name,
+    required List<({String identifier, String product})> packages,
+    bool active = true,
+  }) async => BillingOffering.fromJson(
+    await _api.post(
+      '/apps/${_enc(slug)}/offerings',
+      body: {'key': key, 'name': name, 'active': active, 'packages': _packages(packages)},
+    ),
+  );
+
+  /// Replaces the name, active flag and packages. The service refuses it while
+  /// a running experiment uses the offering.
+  Future<BillingOffering> replaceOffering(
+    String slug,
+    String key, {
+    required String name,
+    required List<({String identifier, String product})> packages,
+    required bool active,
+  }) async => BillingOffering.fromJson(
+    await _api.put(
+      '/apps/${_enc(slug)}/offerings/${_enc(key)}',
+      body: {'name': name, 'active': active, 'packages': _packages(packages)},
+    ),
+  );
+
+  /// Makes [key] the offering apps are served by default; null clears it. The
+  /// service requires it to be active.
+  Future<void> setCurrentOffering(String slug, String? key) async {
+    await _api.put('/apps/${_enc(slug)}/current-offering', body: {'offering': key});
+  }
+
+  static List<Map<String, Object?>> _packages(List<({String identifier, String product})> packages) => [
+    for (var i = 0; i < packages.length; i++)
+      {'identifier': packages[i].identifier, 'product': packages[i].product, 'sort_order': i},
+  ];
+
   // ── Customers, grants, events ─────────────────────────────────────────────
 
   /// Admin role. The server records every lookup in the audit log.
@@ -343,6 +388,10 @@ final billingAppProvider = FutureProvider.autoDispose.family<BillingApp, String>
 
 final billingProductsProvider = FutureProvider.autoDispose.family<List<BillingProduct>, String>(
   (ref, slug) => ref.watch(billingRepositoryProvider).products(slug),
+);
+
+final billingOfferingsProvider = FutureProvider.autoDispose.family<List<BillingOffering>, String>(
+  (ref, slug) => ref.watch(billingRepositoryProvider).offerings(slug),
 );
 
 final billingEntitlementsProvider = FutureProvider.autoDispose.family<List<BillingEntitlement>, String>(
