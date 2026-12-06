@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CLIENT_ID</key>
+	<string>633916890693-ga13iartrfnaevk73ct90b70ur4i87m0.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.633916890693-ga13iartrfnaevk73ct90b70ur4i87m0</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>633916890693-ohkf1636fdu8ld9lppktup8kkn2dt0u8.apps.googleusercontent.com</string>
+	<key>API_KEY</key>
+	<string>AIzaSyDnk94zmOwF8RASgwUjuxOV8AcKKM04bSM</string>
+	<key>GCM_SENDER_ID</key>
+	<string>633916890693</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>in.neodiverse.neoauthconsole</string>
+	<key>PROJECT_ID</key>
+	<string>neo-auth-service</string>
+	<key>STORAGE_BUCKET</key>
+	<string>neo-auth-service.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:633916890693:ios:ff777f8ecd4e2d95bd8d2c</string>
+</dict>
+</plist>

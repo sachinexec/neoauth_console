@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "633916890693",
+    "project_id": "neo-auth-service",
+    "storage_bucket": "neo-auth-service.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:633916890693:android:5e02c057dd9e7485bd8d2c",
+        "android_client_info": {
+          "package_name": "in.neodiverse.neoauthconsole"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "633916890693-cjr37oks0pjq5e5if6e4hhqd4kddv167.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAw06Hl-2VdYXf66Q_rxz8cNnJ5IyhJ_Sc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "633916890693-cjr37oks0pjq5e5if6e4hhqd4kddv167.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "633916890693-ga13iartrfnaevk73ct90b70ur4i87m0.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "in.neodiverse.neoauthconsole"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
