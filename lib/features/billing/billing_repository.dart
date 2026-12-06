@@ -136,6 +136,7 @@ class BillingRepository {
     String? googleProductId,
     int? periodDays,
     int? sortOrder,
+    List<String> features = const [],
     List<String> entitlements = const [],
   }) async => BillingProduct.fromJson(
     await _api.post(
@@ -148,6 +149,7 @@ class BillingRepository {
         'google_product_id': ?googleProductId,
         'period_days': ?periodDays,
         'sort_order': ?sortOrder,
+        if (features.isNotEmpty) 'metadata': {'features': features},
         'entitlements': entitlements,
       },
     ),
@@ -165,6 +167,7 @@ class BillingRepository {
     String? googleProductId,
     bool clearAppleId = false,
     bool clearGoogleId = false,
+    Map<String, Object?>? metadata,
   }) async => BillingProduct.fromJson(
     await _api.patch(
       '/apps/${_enc(slug)}/products/${_enc(productSlug)}',
@@ -175,6 +178,7 @@ class BillingRepository {
         'period_days': ?periodDays,
         if (clearAppleId) 'apple_product_id': null else 'apple_product_id': ?appleProductId,
         if (clearGoogleId) 'google_product_id': null else 'google_product_id': ?googleProductId,
+        'metadata': ?metadata,
       },
     ),
   );

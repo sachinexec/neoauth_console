@@ -346,6 +346,68 @@ void main() {
     });
   });
 
+  group('product benefits', () {
+    testWidgets('added with a product, one per line', (tester) async {
+      final server = FakeBilling(role: 'admin');
+      await pump(tester, server, const BillingCatalogTab(slug: 'notes'));
+      await tester.tap(find.text('Add').last);
+      await tester.pumpAndSettle();
+      await type(tester, const Key('product.slug'), 'pro_yearly');
+      await type(tester, const Key('product.name'), 'Pro yearly');
+      await type(tester, const Key('product.apple'), 'com.example.pro.yearly');
+      await type(tester, const Key('product.features'), 'Unlimited questions\n\n  Listen offline  ');
+      await tapText(tester, 'Add');
+      final body = server.bodies['POST /apps/notes/products']! as Map<Object?, Object?>;
+      expect(body['metadata'], {
+        'features': ['Unlimited questions', 'Listen offline'],
+      });
+    });
+
+    testWidgets('editing keeps other metadata and replaces the benefits', (tester) async {
+      final server = FakeBilling(role: 'admin');
+      server.products = [
+        {
+          ...productJson(),
+          'metadata': {
+            'default': true,
+            'features': ['Old'],
+          },
+        },
+      ];
+      await pump(tester, server, const BillingCatalogTab(slug: 'notes'));
+      await tester.tap(find.byTooltip('Edit Pro monthly'));
+      await tester.pumpAndSettle();
+      expect(find.text('Old'), findsOneWidget);
+      await type(tester, const Key('product.features'), 'New benefit');
+      await tapText(tester, 'Save');
+      final body = server.bodies['PATCH /apps/notes/products/pro_monthly']! as Map<Object?, Object?>;
+      expect(body['metadata'], {
+        'default': true,
+        'features': ['New benefit'],
+      });
+    });
+
+    testWidgets('clearing them removes only that key', (tester) async {
+      final server = FakeBilling(role: 'admin');
+      server.products = [
+        {
+          ...productJson(),
+          'metadata': {
+            'default': true,
+            'features': ['Old'],
+          },
+        },
+      ];
+      await pump(tester, server, const BillingCatalogTab(slug: 'notes'));
+      await tester.tap(find.byTooltip('Edit Pro monthly'));
+      await tester.pumpAndSettle();
+      await type(tester, const Key('product.features'), '');
+      await tapText(tester, 'Save');
+      final body = server.bodies['PATCH /apps/notes/products/pro_monthly']! as Map<Object?, Object?>;
+      expect(body['metadata'], {'default': true});
+    });
+  });
+
   group('offerings', () {
     testWidgets('viewer sees them read-only', (tester) async {
       final server = FakeBilling(role: 'viewer')..offerings = [offeringJson(current: true)];

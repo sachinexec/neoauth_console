@@ -46,6 +46,7 @@ class BillingCatalogTab extends ConsumerWidget {
             appleProductId: input.appleId,
             googleProductId: input.googleId,
             periodDays: input.periodDays,
+            features: input.features,
             entitlements: input.entitlements,
           ),
       success: 'Product added',
@@ -73,6 +74,10 @@ class BillingCatalogTab extends ConsumerWidget {
             googleProductId: input.googleId,
             clearAppleId: input.appleId == null && p.appleProductId != null,
             clearGoogleId: input.googleId == null && p.googleProductId != null,
+            // PATCH replaces metadata: keep the keys this screen does not edit.
+            metadata: {...p.metadata}
+              ..remove('features')
+              ..addAll({if (input.features.isNotEmpty) 'features': input.features}),
           ),
       success: 'Saved',
     );
@@ -357,6 +362,7 @@ typedef _ProductInput = ({
   String? googleId,
   int? periodDays,
   bool active,
+  List<String> features,
   List<String> entitlements,
 });
 
@@ -378,6 +384,7 @@ class _ProductDialogState extends State<_ProductDialog> {
   late final _apple = TextEditingController(text: widget.editing?.appleProductId);
   late final _google = TextEditingController(text: widget.editing?.googleProductId);
   late final _period = TextEditingController(text: widget.editing?.periodDays?.toString());
+  late final _features = TextEditingController(text: widget.editing?.features.join('\n'));
   late ProductKind _kind = widget.editing?.kind ?? ProductKind.subscription;
   late bool _active = widget.editing?.active ?? true;
   final _keys = <String>{};
@@ -391,10 +398,16 @@ class _ProductDialogState extends State<_ProductDialog> {
     _apple.dispose();
     _google.dispose();
     _period.dispose();
+    _features.dispose();
     super.dispose();
   }
 
   String? _blankToNull(String s) => s.trim().isEmpty ? null : s.trim();
+
+  List<String> _featureLines(String s) => [
+    for (final l in s.split('\n'))
+      if (l.trim().isNotEmpty) l.trim(),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -469,6 +482,22 @@ class _ProductDialogState extends State<_ProductDialog> {
                   return n == null || n < 1 || n > 3660 ? '1 to 3660' : null;
                 },
               ),
+              const SizedBox(height: 16),
+              TextFormField(
+                key: const Key('product.features'),
+                controller: _features,
+                minLines: 3,
+                maxLines: 8,
+                keyboardType: TextInputType.multiline,
+                decoration: const InputDecoration(
+                  labelText: 'Benefits',
+                  helperText: 'One per line. Shown on the paywall when this product is selected.',
+                ),
+                validator: (v) =>
+                    _featureLines(v ?? '').length > 12 || _featureLines(v ?? '').any((l) => l.length > 120)
+                    ? 'Up to 12 lines of 120 characters'
+                    : null,
+              ),
               if (_editing)
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -506,6 +535,7 @@ class _ProductDialogState extends State<_ProductDialog> {
               googleId: _blankToNull(_google.text),
               periodDays: int.tryParse(_period.text.trim()),
               active: _active,
+              features: _featureLines(_features.text),
               entitlements: _keys.toList(),
             ));
           },

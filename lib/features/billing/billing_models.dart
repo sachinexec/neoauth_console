@@ -144,6 +144,7 @@ class BillingProduct {
     this.appleProductId,
     this.googleProductId,
     this.periodDays,
+    this.metadata = const {},
   });
 
   final String slug;
@@ -158,6 +159,16 @@ class BillingProduct {
   /// Entitlement keys it unlocks.
   final List<String> entitlements;
 
+  /// Free-form catalog metadata. `features` is the list of benefits the
+  /// paywall shows for this product.
+  final Map<String, Object?> metadata;
+
+  List<String> get features => [
+    if (metadata['features'] case final List<Object?> list)
+      for (final f in list)
+        if (f is String && f.trim().isNotEmpty) f.trim(),
+  ];
+
   factory BillingProduct.fromJson(Json j) => BillingProduct(
     slug: reqString(j, 'slug'),
     name: reqString(j, 'name'),
@@ -168,6 +179,7 @@ class BillingProduct {
     googleProductId: optString(j, 'google_product_id'),
     periodDays: optInt(j, 'period_days'),
     entitlements: stringList(j, 'entitlements'),
+    metadata: optMap(j, 'metadata'),
   );
 }
 
