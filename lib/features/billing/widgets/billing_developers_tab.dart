@@ -334,7 +334,19 @@ class _WebhookDialogState extends State<_WebhookDialog> {
                 validator: validateHttpUrl,
               ),
               const SizedBox(height: 16),
-              Text('Events', style: theme.textTheme.labelLarge),
+              Row(
+                children: [
+                  Expanded(child: Text('Events', style: theme.textTheme.labelLarge)),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _events.length == BillingWebhook.allEvents.length
+                          ? _events.clear()
+                          : _events.addAll(BillingWebhook.allEvents);
+                    }),
+                    child: Text(_events.length == BillingWebhook.allEvents.length ? 'Select none' : 'Select all'),
+                  ),
+                ],
+              ),
               for (final e in BillingWebhook.allEvents)
                 CheckboxListTile(
                   dense: true,

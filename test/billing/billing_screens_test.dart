@@ -587,6 +587,19 @@ void main() {
       expect(find.textContaining('THE-ONLY-TIME'), findsNothing);
     });
 
+    testWidgets('a webhook can subscribe to every event', (tester) async {
+      final server = FakeBilling(role: 'owner');
+      await pump(tester, server, const BillingDevelopersTab(slug: 'notes'));
+      await tapText(tester, 'Add');
+      await type(tester, const Key('webhook.url'), 'https://api.example.com/hooks');
+      await tapText(tester, 'Select all');
+      expect(find.text('Select none'), findsOneWidget);
+      await tapText(tester, 'Add');
+      final body = server.bodies['POST /apps/notes/webhooks']! as Map<Object?, Object?>;
+      expect(body['events'], BillingWebhook.allEvents);
+      expect(BillingWebhook.allEvents, hasLength(15));
+    });
+
     testWidgets('lists keys by prefix only, with revoke behind a confirmation', (tester) async {
       final server = FakeBilling(role: 'owner')
         ..apiKeys = [
