@@ -33,7 +33,7 @@ Future<NeoAuthUser?> showStepUpSheet(BuildContext context, {String? phone, Strin
                   Semantics(header: true, child: Text("Confirm it's you", style: theme.textTheme.headlineSmall)),
                   const SizedBox(height: 8),
                   Text(
-                    'This action needs a sign-in from the last 15 minutes. Sign in again and it will continue automatically.',
+                    'This action needs a recent sign-in. Sign in again and it will continue automatically.',
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 24),

@@ -11,7 +11,7 @@ typedef StepUpHandler = Future<bool> Function();
 /// Typed access to the admin API.
 ///
 /// Every call maps failures to [ApiException]. A `403 step_up_required`
-/// (the action needs a sign-in from the last 15 minutes) triggers
+/// (the action needs a recent sign-in) triggers
 /// [onStepUp] once, and the request is retried automatically after it
 /// succeeds. Concurrent step-ups share one prompt.
 class ApiClient {
