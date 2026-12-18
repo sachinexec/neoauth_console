@@ -234,6 +234,9 @@ class AppModel {
     this.marketingUrl,
     this.createdAt,
     this.webhooks,
+    this.reviewLoginEmail,
+    this.reviewLoginConfigured = false,
+    this.reviewLoginLabels = const [],
   });
 
   final String id;
@@ -250,6 +253,14 @@ class AppModel {
   final List<ClientModel> clients;
   final DateTime? createdAt;
   final List<WebhookEndpoint>? webhooks;
+
+  /// Store review login: the address App Store / Google Play reviewers sign
+  /// in with, with one fixed code per store label. Codes are write-only.
+  final String? reviewLoginEmail;
+  final bool reviewLoginConfigured;
+
+  /// Labels of the store review codes (e.g. apple, google); codes never come back.
+  final List<String> reviewLoginLabels;
 
   bool get isActive => status == 'active';
 
@@ -275,6 +286,9 @@ class AppModel {
     clients: objList(j, 'clients', ClientModel.fromJson),
     createdAt: optDate(j, 'created_at'),
     webhooks: j['webhooks'] is List ? objList(j, 'webhooks', WebhookEndpoint.fromJson) : null,
+    reviewLoginEmail: optString(j, 'review_login_email'),
+    reviewLoginConfigured: optBool(j, 'review_login_configured'),
+    reviewLoginLabels: stringList(j, 'review_login_labels'),
   );
 
   static final slugPattern = RegExp(r'^[a-z0-9][a-z0-9-]{1,39}$');

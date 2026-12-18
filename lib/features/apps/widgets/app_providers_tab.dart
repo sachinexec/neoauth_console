@@ -6,6 +6,7 @@ import '../../../shared/widgets/common.dart';
 import '../apps_repository.dart';
 import '../models/app_models.dart';
 import 'login_methods_editor.dart';
+import 'review_login_section.dart';
 
 /// Which sign-in methods the app offers (e.g. phone OTP only, or several).
 class AppProvidersTab extends ConsumerStatefulWidget {
@@ -102,6 +103,7 @@ class _AppProvidersTabState extends ConsumerState<AppProvidersTab> with Automati
             ],
           ),
         ),
+        ReviewLoginSection(app: widget.app),
         if (overriding.isNotEmpty)
           SectionCard(
             title: 'Client overrides',

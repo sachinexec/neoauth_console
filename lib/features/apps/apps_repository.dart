@@ -54,6 +54,31 @@ class AppsRepository {
     await _api.put('/apps/${Uri.encodeComponent(slug)}/token-policy', body: {'token_policy': policy.toJson()}),
   );
 
+  /// Sets the store review address. A different address removes every code;
+  /// [codesRemoved] lists their labels. Needs a recent sign-in.
+  Future<({AppModel app, List<String> codesRemoved})> setReviewLoginEmail(String slug, String email) async {
+    final json = await _api.put('/apps/${Uri.encodeComponent(slug)}/review-login', body: {'email': email});
+    return (app: AppModel.fromJson(json), codesRemoved: stringList(json, 'review_login_codes_removed'));
+  }
+
+  /// Adds or replaces the fixed 6-digit code for one store [label]. The code
+  /// can't be read back afterwards. Needs a recent sign-in.
+  Future<AppModel> setReviewLoginCode(String slug, String label, String code) async => AppModel.fromJson(
+    await _api.put(
+      '/apps/${Uri.encodeComponent(slug)}/review-login/codes/${Uri.encodeComponent(label)}',
+      body: {'code': code},
+    ),
+  );
+
+  /// Removes one store's code; the others keep working.
+  Future<AppModel> removeReviewLoginCode(String slug, String label) async => AppModel.fromJson(
+    await _api.delete('/apps/${Uri.encodeComponent(slug)}/review-login/codes/${Uri.encodeComponent(label)}'),
+  );
+
+  /// Turns store review login off: no address, no codes.
+  Future<AppModel> clearReviewLogin(String slug) async =>
+      AppModel.fromJson(await _api.delete('/apps/${Uri.encodeComponent(slug)}/review-login'));
+
   // ── Clients ───────────────────────────────────────────────────────────────
 
   Future<ClientModel> createClient(
